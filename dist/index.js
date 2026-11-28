@@ -35833,6 +35833,7 @@ async function run() {
             exists = await refExists(octokit, tag);
         }
         else {
+            core.info("Octokit is unavailable.");
             await git('git', ['fetch', '--tags']).catch(() => { });
             const { stdout } = await git('git', ['tag', '--list', tag]);
             exists = stdout.trim() === tag;
