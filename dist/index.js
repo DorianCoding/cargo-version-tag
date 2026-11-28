@@ -35825,6 +35825,7 @@ async function run() {
             const { stdout } = await git('git', ['tag', '--list', tag]);
             exists = stdout === tag;
         }
+        core.setOutput('tag-exists', String(exists));
         if (exists) {
             core.info(`Tag ${tag} already exists. Skipping.`);
             core.setOutput('version', version);
