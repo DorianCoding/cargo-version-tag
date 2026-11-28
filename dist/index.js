@@ -35790,11 +35790,21 @@ async function git(cmd, args, silent = false) {
 async function refExists(octokit, tag) {
     const { owner, repo } = github.context.repo;
     try {
-        await octokit.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+        await octokit.rest.git.getRef({
+            owner,
+            repo,
+            ref: `tags/${tag}`,
+        });
         return true;
     }
-    catch {
-        return false;
+    catch (error) {
+        if (typeof error === "object" &&
+            error !== null &&
+            "status" in error &&
+            error.status === 404) {
+            return false;
+        }
+        throw error;
     }
 }
 async function run() {
@@ -35811,20 +35821,23 @@ async function run() {
         const tomlRaw = (0,external_node_fs_namespaceObject.readFileSync)(abs, 'utf8');
         const toml = (0,node_modules_toml.parse)(tomlRaw);
         const version = toml?.package?.version;
-        if (!version)
+        if (!version) {
             throw new Error(`No [package].version found in ${cargoPath}`);
+        }
         const tag = `${tagPrefix}${version}`;
         core.info(`Detected version: ${version}`);
         // --- Check if tag exists ---
         let exists = false;
         if (octokit) {
+            core.info("Octokit ok");
             exists = await refExists(octokit, tag);
         }
         else {
-            await git('git', ['fetch', '--tags', '--depth=1']).catch(() => { });
+            await git('git', ['fetch', '--tags']).catch(() => { });
             const { stdout } = await git('git', ['tag', '--list', tag]);
-            exists = stdout === tag;
+            exists = stdout.trim() === tag;
         }
+        core.info(`Tag "${tag}" exists: ${exists}`);
         core.setOutput('tag-exists', String(exists));
         if (exists) {
             core.info(`Tag ${tag} already exists. Skipping.`);
